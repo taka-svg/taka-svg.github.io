@@ -342,6 +342,25 @@ textarea{width:100%;min-height:150px;border:3px solid var(--ink);border-radius:1
 input[type=text],input[type=password]{border:3px solid var(--ink);border-radius:14px;padding:6px 10px;background:var(--field);width:170px}
 .msg{font-weight:700;font-size:14px;min-height:1.7em;margin:8px 0 0}
 ol{margin:0 0 10px;padding-left:1.4em;font-size:14px}
+/* 足あと・手をふる */
+.feet{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
+.foot{pointer-events:auto;display:flex;align-items:center;gap:8px;max-width:100%;box-sizing:border-box;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:999px;
+  padding:5px 12px;font-size:13px;font-weight:700;line-height:1.4;box-shadow:3px 3px 0 var(--sky);animation:footin .3s ease-out}
+.foot.heart{box-shadow:3px 3px 0 var(--pink)}
+.foot.same{box-shadow:3px 3px 0 var(--mint)}
+.foot.wave{box-shadow:3px 3px 0 var(--lemon);font-size:15px;padding:8px 14px}
+.foot .open{all:unset;cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.foot .open:focus-visible{outline:3px solid var(--sky);outline-offset:3px;border-radius:8px}
+.foot.wave .hand{display:inline-block;font-size:24px;transform-origin:70% 80%;animation:wavehand .5s ease-in-out 4 alternate}
+.foot.out{opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s}
+.wavebtn{flex:none;border:2px solid var(--ink);border-radius:999px;background:var(--lemon);color:var(--ink);font:inherit;font-size:13px;font-weight:700;padding:3px 10px;min-height:32px;cursor:pointer;white-space:nowrap}
+.wavebtn:disabled{opacity:.55;cursor:default}
+.here .hlive .wavebtn{margin-left:8px}
+.livelist .wavebtn{margin-left:auto}
+.footsw{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;margin:0 0 14px}
+.footsw input{width:20px;height:20px;accent-color:var(--ink)}
+@keyframes footin{from{opacity:0;transform:translateY(12px)}}
+@keyframes wavehand{from{transform:rotate(-14deg)}to{transform:rotate(18deg)}}
 /* 表紙 */
 .logo{cursor:pointer}
 body.on-cover nav,body.on-cover #sub{display:none}
@@ -685,10 +704,12 @@ body.on-cover nav,body.on-cover #sub{display:none}
   </div>
   <p class="msg" id="icMsg" role="status"></p>
 </dialog>
+<div class="feet" id="feet" role="status" aria-live="polite"></div>
 <dialog id="liveDlg">
   <h2>いま読んでる人</h2>
   <ul class="livelist" id="liveList"></ul>
-  <p class="note" id="liveNote">30秒ごとに入れかわるよ。1分くらい連絡がない人は外れるよ。</p>
+  <label class="footsw"><input type="checkbox" id="footSw"> みんなの足あとを画面に出す</label>
+  <p class="note" id="liveNote">10〜30秒くらいおくれて届くよ。1分くらい連絡がない人は外れるよ。</p>
   <form method="dialog"><button class="btn plain">とじる</button></form>
 </dialog>
 <dialog id="whoDlg">
@@ -994,11 +1015,12 @@ function applyServer(r){
   if(r.tags)TAGS=r.tags;
   MEMBERS=Array.isArray(r.members)?r.members:null;
   CHAR_OK=Array.isArray(r.chars);
-  if(Array.isArray(r.presence)){const first=!PRES_OK;PRES_OK=true;PRES=r.presence;if(first)startBeat();}
+  mergeMarks();
   if(CHAR_OK)CHARS=keepPendingVotes(r.chars);
   fillTagSuggest();
   paintAll();
   if(!$('v-shin').hidden)renderShin();
+  probeLive();
 }
 function loadHearts(){if(API_URL)api().then(applyServer).catch(()=>{});}
 
@@ -1064,14 +1086,15 @@ function paintAll(){
 }
 
 /* ---------- いま読んでる人・みんなのしおり ---------- */
-function readersOn(id){return PRES.filter(p=>p.id===id&&!p.me).map(p=>p.name);}
+function readersOn(id){return PRES.filter(p=>p.id===id&&!p.me);}
 function marksOn(id){return (MEMBERS||[]).filter(m=>m.mark===id&&!m.me).map(m=>m.name);}
 function paintHere(d,id){
   const el=d.querySelector('.here');
   const live=PRES_OK?readersOn(id):[],marks=PRES_OK?marksOn(id):[];
   el.hidden=!live.length&&!marks.length;el.innerHTML='';
   if(live.length){const s=document.createElement('span');s.className='hlive';s.innerHTML='<i class="dot" aria-hidden="true"></i>';
-    s.append(`いま読んでる：${live.join('、')}`);el.append(s);}
+    s.append(`いま${live.map(p=>p.name+'さん').join('、')}も読んでる！`);
+    live.slice(0,3).forEach(p=>s.append(waveBtn(p.pid,live.length>1?p.name+'さんに👋':'👋 手をふる')));el.append(s);}
   if(marks.length){const s=document.createElement('span');s.className='hmark';s.append(`しおり：${marks.join('、')}`);el.append(s);}
 }
 function paintLive(){
@@ -1094,7 +1117,7 @@ function fillLive(){
     const w=document.createElement('span');w.className='where';
     if(p.id&&S.ids.includes(p.id)){const x=document.createElement('button');x.type='button';x.dataset.liveopen=p.id;x.textContent=`${fmt(p.id)}の話`;w.append(x,' を読んでる');}
     else w.textContent='メニューを見てる';
-    li.append(nm,w);ul.append(li);
+    li.append(nm,w);if(!p.me)li.append(waveBtn(p.pid,'👋'));ul.append(li);
   });
 }
 $('liveBtn').onclick=()=>{fillLive();$('liveDlg').showModal();};
@@ -1103,18 +1126,92 @@ $('liveDlg').addEventListener('click',e=>{
   if(o){$('liveDlg').close();openEpisode(o.dataset.liveopen);}
   else if(m)$('liveDlg').close();
 });
-/* 30秒ごとに「いまここを読んでる」を送る */
-let beatT=0,beatSoon=0;
+/* 「いまここを読んでる」を送って、みんなのようすを受けとる。
+   ほかの人がいて、さわっているあいだは10秒ごと。それ以外は30秒ごと */
+let beatT=0,beatSoon=0,probed=false,MARKS={},cursor=0,lastTouch=Date.now(),beatBusy=false;
+['pointerdown','keydown','scroll'].forEach(n=>addEventListener(n,()=>{lastTouch=Date.now()},{passive:true}));
 function currentSpot(){return !$('v-read').hidden&&S.ids.length?S.ids[Math.min(S.pos,S.ids.length-1)]:'';}
-function beat(){
-  if(!API_URL||!U.name||!PRES_OK||document.hidden)return;
-  api({action:'here',id:currentSpot(),uid:U.uid,name:U.name}).then(r=>{
-    if(r&&r.ok&&Array.isArray(r.presence)){PRES=r.presence;paintLive();document.querySelectorAll('.hwrap').forEach(d=>paintHere(d,d.dataset.hid));}
-  }).catch(()=>{});
+function mergeMarks(){(MEMBERS||[]).forEach(m=>{const k=MARKS[m.pid];if(k){m.mark=k.id;m.markTime=k.time;}});}
+function probeLive(){if(probed||PRES_OK||!U.name||document.hidden)return;probed=true;beat();}   // GASに live.gs が入っているか、1回だけたしかめる
+function applyLive(r){
+  if(!r||!r.ok||!r.live||!Array.isArray(r.presence))return;
+  const first=!PRES_OK;PRES_OK=true;PRES=r.presence;
+  if(r.marks){MARKS=r.marks;mergeMarks();}
+  paintLive();
+  document.querySelectorAll('.hwrap').forEach(d=>paintHere(d,d.dataset.hid));
+  if(r.cursor)cursor=Math.max(cursor,r.cursor);
+  showSame();
+  (r.events||[]).forEach(showEvent);
+  if(first)scheduleMark();
 }
-function startBeat(){clearInterval(beatT);beatT=setInterval(beat,30000);beat();}
-function beatAfterMove(){clearTimeout(beatSoon);beatSoon=setTimeout(beat,2500);}   // ページを動かしたら少しして知らせる
+function beat(){
+  clearTimeout(beatT);
+  if(!API_URL||!U.name||document.hidden)return;
+  if(beatBusy){beatT=setTimeout(beat,1500);return;}
+  beatBusy=true;
+  api({action:'here',id:currentSpot(),uid:U.uid,name:U.name,since:cursor}).then(applyLive).catch(()=>{}).then(()=>{
+    beatBusy=false;clearTimeout(beatT);
+    if(!PRES_OK)return;
+    const busy=PRES.some(p=>!p.me)&&Date.now()-lastTouch<180000;
+    beatT=setTimeout(beat,busy?10000:30000);
+  });
+}
+function beatAfterMove(){showSame();clearTimeout(beatSoon);beatSoon=setTimeout(beat,2500);}   // ページを動かしたら少しして知らせる
+
+/* ---------- 足あと・手をふる ---------- */
+let FOOT_ON=true;try{FOOT_ON=localStorage.getItem(KEY+'-feet')!=='0'}catch(e){}
+$('footSw').checked=FOOT_ON;
+$('footSw').onchange=e=>{FOOT_ON=e.target.checked;try{localStorage.setItem(KEY+'-feet',FOOT_ON?'1':'0')}catch(_){}
+  if(!FOOT_ON){footQ.length=0;$('feet').querySelectorAll('.foot:not(.wave)').forEach(x=>x.remove());}};
+const footQ=[];let footT=0,sameSeen=new Set();
+function epName(id){
+  const i=BASE().slice().sort((a,b)=>BigInt(a)<BigInt(b)?-1:1).indexOf(id);
+  return i>=0?`第${i+1}話`:'';
+}
+function waveBtn(pid,label){
+  const b=document.createElement('button');b.type='button';b.className='wavebtn';b.dataset.wave=pid;b.textContent=label;
+  const p=PRES.find(x=>x.pid===pid);b.setAttribute('aria-label',`${p?p.name+'さんに':''}手をふる`);
+  return b;
+}
+function addFoot(kind,text,o={}){
+  const d=document.createElement('div');d.className='foot '+kind;
+  if(kind==='wave'){const s=document.createElement('span');s.className='hand';s.textContent='👋';s.setAttribute('aria-hidden','true');d.append(s);}
+  const t=document.createElement(o.id?'button':'span');if(o.id){t.type='button';t.className='open';t.dataset.footopen=o.id;}
+  t.textContent=text;d.append(t);
+  if(o.wave)d.append(waveBtn(o.wave,o.label));
+  const box=$('feet');box.append(d);
+  while(box.children.length>3)box.firstElementChild.remove();
+  setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),320);},o.ms||4500);
+}
+function pumpFeet(){
+  clearTimeout(footT);const f=footQ.shift();if(!f)return;
+  f();footT=setTimeout(()=>{footT=0;pumpFeet();},1400);
+}
+function queueFoot(f){if(!FOOT_ON)return;footQ.push(f);while(footQ.length>5)footQ.shift();if(!footT)pumpFeet();}
+function showEvent(e){
+  if(e.k==='wave'){addFoot('wave',`${e.name}さんが手をふってるよ！`,{wave:e.pid,label:'ふりかえす',ms:12000});return;}
+  const ep=epName(e.id);if(!ep)return;
+  if(e.k==='heart')queueFoot(()=>addFoot('heart',`💛 ${e.name}さんが${ep}に♡をつけたよ`,{id:e.id}));
+  else if(e.k==='read'&&e.id!==currentSpot())queueFoot(()=>addFoot('read',`👣 ${e.name}さんが${ep}を読んでるよ`,{id:e.id}));
+}
+/* おなじ話に来た人がいたら知らせる（おなじ組み合わせは1回だけ） */
+function showSame(){
+  const id=PRES_OK?currentSpot():'';const now=new Set();
+  if(id)readersOn(id).forEach(p=>{const k=p.pid+':'+id;now.add(k);
+    if(!sameSeen.has(k)&&FOOT_ON)addFoot('same',`👯 いま${p.name}さんもおなじ話！`,{wave:p.pid,label:'👋 手をふる',ms:7000});});
+  sameSeen=now;
+}
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-footopen]');if(o){openEpisode(o.dataset.footopen);return;}
+  const b=e.target.closest('[data-wave]');if(!b||b.disabled)return;
+  const back=b.textContent;b.disabled=true;b.textContent='おくってるよ…';
+  api({action:'wave',to:b.dataset.wave,id:currentSpot(),uid:U.uid,name:U.name,since:cursor}).then(r=>{
+    b.textContent=r&&r.ok?'ふったよ👋':r&&r.error==='too fast'?'ちょっとまってね':'もういないみたい';
+    if(r&&r.ok)setTimeout(()=>applyLive(r),1200);
+  }).catch(()=>{b.textContent='とどかなかった';}).then(()=>setTimeout(()=>{b.disabled=false;b.textContent=back;},3000));
+});
 document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&API_URL)probeLive();
   if(!API_URL||!U.name||!PRES_OK)return;
   if(document.hidden){
     try{fetch(API_URL,{method:'POST',keepalive:true,body:JSON.stringify({action:'bye',uid:U.uid})})}catch(e){}
@@ -1132,7 +1229,7 @@ function pushMark(keepalive){
   lastMark=id;try{localStorage.setItem(KEY+'-markSent',id)}catch(e){}
   const body=JSON.stringify({action:'mark',id,uid:U.uid,name:U.name});
   const p=fetch(API_URL,{method:'POST',body,keepalive:!!keepalive});
-  if(!keepalive)p.then(r=>r.json()).then(r=>{if(r&&r.ok)applyServer(r);else lastMark='';}).catch(()=>{lastMark='';});
+  if(!keepalive)p.then(r=>r.json()).then(r=>{if(r&&r.ok&&r.live)applyLive(r);else lastMark='';}).catch(()=>{lastMark='';});
   else p.catch(()=>{});
 }
 
