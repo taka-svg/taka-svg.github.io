@@ -4,6 +4,8 @@
 
 リポジトリの中だけで動く。ログイン不要。
   読むだけ: index.html（はじめから入っている話）/ add_urls.txt（手で足したいURL）
+    add_urls.txt は1行に1話。ポストのURLのあとに画像のアドレスも書くと、Xに確認せずそのまま足す:
+      https://x.com/ngnchiikawa/status/ID https://pbs.twimg.com/media/KEY.jpg （画像が何枚かあるときは続けて書く）
   書くのは: chiikawa_update.json（あとから足した話）/ chiikawa_update_state.json（作業メモ）
 index.html は書きかえない。アプリが chiikawa_update.json を読みこんで、話をふやす。
 """
@@ -25,6 +27,8 @@ EPOCH_MS = 1288834974657
 WAIT = 0.5
 MAX_CHECK = 200                       # 1回に確認する上限（念のため）
 STATUS_RE = re.compile(r"/status(?:es)?/(\d{15,20})")
+POST_RE = re.compile(rf"(?:x|twitter)\.com/{ACCOUNT}/status/(\d{{15,20}})", re.I)
+MEDIA_RE = re.compile(r"https://pbs\.twimg\.com/media/([A-Za-z0-9_-]+)(?:\.(jpg|png|webp)|\?format=(jpg|png|webp))")
 JST = dt.timezone(dt.timedelta(hours=9))
 
 ROOT = Path(__file__).resolve().parent
@@ -122,6 +126,19 @@ def from_add_file():
     return ids, f"add_urls.txt: {len(ids)} 件"
 
 
+def manual_images():
+    """add_urls.txt の、画像のアドレスまで書いてある行 → {投稿ID: [画像のアドレス]}"""
+    f, found = ROOT / "add_urls.txt", {}
+    if not f.exists():
+        return found
+    for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+        m = POST_RE.search(line)
+        urls = [f"https://pbs.twimg.com/media/{k}.{a or b}" for k, a, b in MEDIA_RE.findall(line)]
+        if m and urls and not line.lstrip().startswith("#"):
+            found[m.group(1)] = list(dict.fromkeys(urls))
+    return found
+
+
 def check(tid, allow_reply):
     q = urllib.parse.urlencode({"id": tid, "lang": "ja", "token": embed_token(tid)})
     code, body = http_get("https://cdn.syndication.twimg.com/tweet-result?" + q, timeout=30)
@@ -173,9 +190,14 @@ def main():
     wb, n3 = from_wayback(since)
     auto = {i for i in tl | wb if int(i) >= floor_id}
     skipped = {i for i, v in checked.items() if v == "skip"}
-    cands = sorted((auto | manual) - have - skipped, key=int)[:MAX_CHECK]
-
     added, retry = [], 0
+    for tid, urls in manual_images().items():       # 画像のアドレスつきの行は、確認なしで足す
+        if tid not in have:
+            episodes[tid] = urls
+            checked[tid] = "keep"
+            added.append(tid)
+    cands = sorted((auto | manual) - have - skipped - set(added), key=int)[:MAX_CHECK]
+
     for tid in cands:
         res, urls = check(tid, allow_reply=tid in manual)
         if res == "retry":
