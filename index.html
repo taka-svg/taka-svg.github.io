@@ -369,9 +369,8 @@ body.on-cover nav,body.on-cover #sub{display:none}
 .cover .stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 14px}
 .cover .stat{background:var(--lemon);border:3px solid var(--ink);border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}
 .mosaic{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px}
-.mosaic button{aspect-ratio:1;border:3px solid var(--ink);border-radius:16px;overflow:hidden;padding:0;background:var(--field);cursor:pointer;transition:transform .12s}
-.mosaic button:nth-child(2n){transform:rotate(1.5deg)}.mosaic button:nth-child(3n){transform:rotate(-1.5deg)}
-.mosaic button:active{transform:scale(.96)}
+.mosaic div{aspect-ratio:1;border:3px solid var(--ink);border-radius:16px;overflow:hidden;padding:0;background:var(--field)}
+.mosaic div:nth-child(2n){transform:rotate(1.5deg)}.mosaic div:nth-child(3n){transform:rotate(-1.5deg)}
 .mosaic img{width:100%;height:100%;object-fit:cover;display:block}
 .cover .hello{font-weight:700;margin:0 0 10px}
 .cover .go{display:flex;flex-direction:column;gap:12px;align-items:center;margin:0 0 6px}
@@ -411,7 +410,7 @@ body.on-cover nav,body.on-cover #sub{display:none}
     <div class="card cover">
       <p class="lead">『ちいかわ』を、<span style="white-space:nowrap">さいしょの話から</span><span style="white-space:nowrap">順番にイッキ読み。</span></p>
       <div class="stats"><span class="stat" id="cvCount"></span><span class="stat" id="cvSpan"></span></div>
-      <div class="mosaic" id="cvMosaic" aria-label="いろんな話から"></div>
+      <div class="mosaic" id="cvMosaic" aria-hidden="true"></div>
       <div id="cvNew">
         <p class="hello">まずは、おなまえ（ニックネーム）をおしえてね</p>
         <form class="row namerow" id="cvForm">
@@ -2136,7 +2135,7 @@ function renderCover(){
     for(let i=0;i<6&&pool.length;i++){
       const id=pool.splice(Math.floor(Math.random()*pool.length),1)[0];
       const[key,ext]=IMG.get(id)[0].split('.');
-      const bt=document.createElement('button');bt.type='button';bt.dataset.open=id;bt.setAttribute('aria-label',`${fmt(id)} の話を読む`);
+      const bt=document.createElement('div');   // かざり。押しても話には飛ばない（しおりが動かないように）
       const im=document.createElement('img');im.loading='lazy';im.decoding='async';im.referrerPolicy='no-referrer';im.alt='';
       im.src=`https://pbs.twimg.com/media/${key}?format=${ext}&name=small`;im.onerror=()=>bt.remove();
       bt.append(im);mz.append(bt);
@@ -2159,7 +2158,6 @@ $('cvForm').addEventListener('submit',e=>{
   setName(v);clampPos();coverGo(null);
 });
 $('cvCont').onclick=()=>coverGo(null);
-$('cvMosaic').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openEpisode(b.dataset.open);});
 $('cvLatest').onclick=()=>{sortIds();coverGo(Math.max(0,S.ids.length-1));};
 sortIds();route();
 setTimeout(()=>pushProgress(),3000);
