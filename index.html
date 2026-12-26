@@ -84,7 +84,7 @@ nav{display:flex;gap:8px;justify-content:center;margin:14px 0 18px;flex-wrap:wra
 .tab{border:3px solid var(--ink);background:var(--paper);border-radius:999px;padding:6px 18px;font-weight:700;
   cursor:pointer;box-shadow:0 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
 .tab:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
-.tab[aria-current="page"]{background:var(--lemon)}
+.tab[aria-current]{background:var(--lemon)}
 
 .card{background:var(--paper);border:3px solid var(--ink);border-radius:24px;box-shadow:6px 6px 0 var(--pink);padding:18px}
 .card + .card{margin-top:18px}
@@ -347,8 +347,8 @@ body:not(.on-cover) header{padding:10px 46px 4px}
 body:not(.on-cover) .logo{font-size:23px;text-shadow:2px 2px 0 var(--lemon)}
 body:not(.on-cover) .themebtn{top:8px;width:36px;height:36px}
 body.on-read #sub{display:none}
-nav{position:relative;flex-wrap:nowrap;gap:7px;margin:8px 0 12px}
-nav .tab{padding:4px 13px;font-size:14px;white-space:nowrap;box-shadow:0 3px 0 var(--ink)}
+nav{position:relative;flex-wrap:nowrap;gap:clamp(4px,1.8vw,7px);margin:8px 0 12px}
+nav .tab{padding:4px clamp(9px,3.3vw,13px);font-size:14px;white-space:nowrap;box-shadow:0 3px 0 var(--ink)}
 #moreBtn::after{content:"";display:inline-block;width:7px;height:7px;margin:0 0 3px 7px;border:solid var(--ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 #moreBtn[aria-expanded="true"]::after{margin-bottom:-1px;transform:rotate(225deg)}
 .more{position:absolute;top:calc(100% + 8px);right:0;z-index:8;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px;width:min(100%,270px);box-sizing:border-box;
@@ -428,13 +428,13 @@ body.on-cover nav,body.on-cover #sub{display:none}
 
   <nav aria-label="メニュー">
     <button class="tab" data-go="read">よむ</button>
-    <button class="tab" data-go="months">つき</button>
     <button class="tab" data-go="likes">すきな話</button>
+    <button class="tab" data-go="chars">キャラ</button>
     <button class="tab" id="moreBtn" type="button" aria-expanded="false" aria-controls="moreMenu">もっと</button>
     <div class="more" id="moreMenu" hidden>
+      <button class="tab" data-go="months">つき</button>
       <button class="tab" data-go="tags">タグ</button>
       <button class="tab" data-go="members">メンバー</button>
-      <button class="tab" data-go="chars">キャラ</button>
       <button class="tab" data-go="shin">侵食度</button>
       <button class="tab" data-go="add">せってい</button>
     </div>
