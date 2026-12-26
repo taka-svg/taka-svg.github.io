@@ -204,7 +204,6 @@ select{border:3px solid var(--ink);border-radius:14px;background:var(--paper);pa
 /* 好きなキャラランキング */
 .cicon{display:inline-block;flex:none;width:56px;height:56px;border-radius:50%;border:3px solid var(--ink);background-color:var(--milk);
   background-repeat:no-repeat;overflow:hidden;display:grid;place-items:center;font-family:var(--display);font-size:22px;color:var(--ink)}
-button.cicon{cursor:pointer;padding:0}
 .crank{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .crank li{display:grid;grid-template-columns:2.2em auto 1fr auto;gap:4px 12px;align-items:center;border:3px solid var(--ink);border-radius:18px;padding:10px 12px;background:var(--paper)}
 .crank li.top1{box-shadow:4px 4px 0 var(--lemon)}
@@ -1953,9 +1952,9 @@ function iconStyle(icon,el){
 }
 function charIcon(c){
   const has=c.icon&&IMG.has(c.icon.id)&&DIRECT_IMAGES;
-  const el=document.createElement(has?'button':'span');el.className='cicon';
-  if(has){el.type='button';el.dataset.open=c.icon.id;el.setAttribute('aria-label',`${c.name}のアイコン。おすと、この絵の話を読めるよ`);el.title='この絵の話を読む';iconStyle(c.icon,el);}
-  else{el.setAttribute('aria-hidden','true');el.textContent=[...c.name][0]||'?';}
+  const el=document.createElement('span');el.className='cicon';el.setAttribute('aria-hidden','true');   // かざり。押しても話には飛ばない
+  if(has)iconStyle(c.icon,el);
+  else el.textContent=[...c.name][0]||'?';
   return el;
 }
 function sortedChars(){
@@ -2030,11 +2029,10 @@ function deleteChar(btn){
   }).catch(()=>{$('chMine').textContent='通信できなかったよ。';renderChars();});
 }
 $('v-chars').addEventListener('click',e=>{
-  const v=e.target.closest('[data-vote]'),w=e.target.closest('[data-voters]'),d=e.target.closest('[data-delchar]'),op=e.target.closest('[data-open]');
+  const v=e.target.closest('[data-vote]'),w=e.target.closest('[data-voters]'),d=e.target.closest('[data-delchar]');
   if(v)vote(v.dataset.vote);
   else if(w)showVoters(w.dataset.voters);
   else if(d)deleteChar(d);
-  else if(op)openEpisode(op.dataset.open);
 });
 $('chForm').addEventListener('submit',e=>{
   e.preventDefault();
