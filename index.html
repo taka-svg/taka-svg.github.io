@@ -343,10 +343,13 @@ input[type=text],input[type=password]{border:3px solid var(--ink);border-radius:
 .msg{font-weight:700;font-size:14px;min-height:1.7em;margin:8px 0 0}
 ol{margin:0 0 10px;padding-left:1.4em;font-size:14px}
 /* のぞき見中のおしらせ */
-.peek{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;margin:0 auto 8px;max-width:720px;font-size:13px;font-weight:700}
-.peekbtn{border:2px solid var(--ink);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;padding:4px 10px;min-height:34px;cursor:pointer;white-space:nowrap}
+.peek{display:flex;align-items:center;gap:6px;margin:0 auto 10px;width:fit-content;max-width:100%;box-sizing:border-box;font-size:12px;font-weight:700;
+  background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:4px 5px 4px 12px}
+.peek span{white-space:nowrap}
+.peekbtn{border:2px solid var(--ink);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;padding:3px 7px;min-height:34px;cursor:pointer;white-space:nowrap}
 .peekbtn.main{background:var(--mint)}
-body.peeking .feet{bottom:calc(130px + env(safe-area-inset-bottom))}
+body.peeking .wrap{padding-bottom:40px}
+body.peeking .feet{bottom:calc(138px + env(safe-area-inset-bottom))}
 /* 足あと・手をふる */
 .feet{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
 .foot{pointer-events:auto;display:flex;align-items:center;gap:8px;max-width:100%;box-sizing:border-box;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:999px;
@@ -725,7 +728,7 @@ body.on-cover nav,body.on-cover #sub{display:none}
 
 <div class="pager" id="pager" hidden>
   <div class="peek" id="peekBar" hidden>
-    <span id="peekTxt" role="status"></span>
+    <span id="peekTxt" role="status" title="しおりはここのまま"></span>
     <button class="peekbtn main" id="peekBack" type="button">しおりにもどる</button>
     <button class="peekbtn" id="peekSet" type="button">しおりをここに</button>
   </div>
@@ -908,7 +911,7 @@ function showMonth(k,mi){
 }
 function paintPeek(){
   $('peekBar').hidden=!PEEK;document.body.classList.toggle('peeking',!!PEEK);
-  if(PEEK)$('peekTxt').textContent=`しおりは第${bmPos()+1}話のまま`;
+  if(PEEK)$('peekTxt').textContent=`🔖 第${bmPos()+1}話`;
 }
 $('peekBack').onclick=()=>{endPeek();renderRead();renderSub();alignTop();};
 $('peekSet').onclick=()=>{PEEK=null;save();renderRead();renderSub();};
