@@ -377,8 +377,8 @@ body.on-cover nav,body.on-cover #sub{display:none}
 .cover .stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 14px}
 .cover .stat{background:var(--lemon);border:3px solid var(--ink);border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}
 .mosaic{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px}
-.mosaic div{aspect-ratio:1;border:3px solid var(--ink);border-radius:16px;overflow:hidden;padding:0;background:var(--field)}
-.mosaic div:nth-child(2n){transform:rotate(1.5deg)}.mosaic div:nth-child(3n){transform:rotate(-1.5deg)}
+.mosaic div{aspect-ratio:1;border:3px solid var(--ink);border-radius:16px;overflow:hidden;padding:0;background:var(--field);animation:puyo 2.6s ease-in-out infinite}
+.mosaic div:nth-child(2n){rotate:1.5deg;animation-delay:.25s}.mosaic div:nth-child(3n){rotate:-1.5deg;animation-delay:.5s}
 .mosaic img{width:100%;height:100%;object-fit:cover;display:block}
 .cover .hello{font-weight:700;margin:0 0 10px}
 .cover .go{display:flex;flex-direction:column;gap:12px;align-items:center;margin:0 0 6px}
