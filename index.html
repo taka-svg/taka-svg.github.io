@@ -106,7 +106,8 @@ nav{display:flex;gap:8px;justify-content:center;margin:14px 0 18px;flex-wrap:wra
 .progress{height:14px;border:3px solid var(--ink);border-radius:999px;background:var(--paper);overflow:hidden;margin-bottom:14px}
 .progress i{display:block;height:100%;background:repeating-linear-gradient(-45deg,var(--pink) 0 10px,var(--stripe) 10px 20px);border-right:3px solid var(--ink);width:0;transition:width .25s}
 select{border:3px solid var(--ink);border-radius:14px;background:var(--paper);padding:6px 10px;font-weight:700;max-width:100%}
-.stage{position:relative;min-height:200px}
+.stage{position:relative;min-height:200px;overflow-anchor:none}   /* 画像があとから出ても、位置をずらさない */
+#v-read{min-height:calc(100vh + 170px);min-height:calc(100lvh + 170px)}   /* 小さい絵でも、画面の上にそろえられるだけの高さ */
 .slide{position:absolute;inset:0 0 auto 0;height:0;overflow:hidden;visibility:hidden}
 .slide.on{position:static;height:auto;overflow:visible;visibility:visible}
 .post{min-height:200px}
@@ -896,7 +897,7 @@ function showSlide(){
   const stage=$('stage'),want=[S.pos,S.pos+1,S.pos-1].filter(i=>i>=0&&i<S.ids.length).map(i=>S.ids[i]);
   [...stage.children].forEach(c=>{if(!want.includes(c.dataset.id))c.remove()});
   const have=new Set([...stage.children].map(c=>c.dataset.id));
-  want.slice(0,2).forEach(id=>{ // いまの話と、つぎの話を先読み
+  want.forEach(id=>{ // いまの話と、つぎ・まえの話を先読み
     if(have.has(id))return;
     const s=document.createElement('div'),b=document.createElement('div');s.className='slide';s.dataset.id=id;s.append(b,heartBar(id));stage.append(s);embed(id,b);
   });
